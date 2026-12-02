@@ -4,9 +4,7 @@ from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import Message
 
-
 router = Router()
-
 
 ADMIN_IDS = {
     859915291,
@@ -15,9 +13,9 @@ ADMIN_IDS = {
 
 @router.message(Command("stats"))
 async def stats(
-    message: Message,
-    users,
-    chats,
+        message: Message,
+        users,
+        chats,
 ):
     if message.from_user.id not in ADMIN_IDS:
         await message.answer(
@@ -95,8 +93,8 @@ async def stats(
         if popular_groups:
 
             for index, (group, count) in enumerate(
-                popular_groups,
-                start=1,
+                    popular_groups,
+                    start=1,
             ):
                 text += (
                     f"{index}. "
@@ -126,33 +124,33 @@ async def stats(
 
         # Последние пользователи
 
+        # Последние пользователи
         text += "\n🆕 <b>ПОСЛЕДНИЕ ПОЛЬЗОВАТЕЛИ</b>\n"
 
         recent_users = user_stats["recent_users"]
 
         if recent_users:
             for user in recent_users:
-
                 username = user["username"]
 
+                # Защищаем юзернейм от спецсимволов HTML
                 if username:
-                    username_text = f"@{username}"
+                    safe_username = str(username).replace("<", "&lt;").replace(">", "&gt;")
+                    username_text = f"@{safe_username}"
                 else:
                     username_text = "без username"
 
-                first_name = user["first_name"] or "Без имени"
+                # Защищаем имя пользователя
+                raw_first_name = user["first_name"] or "Без имени"
+                safe_first_name = str(raw_first_name).replace("<", "&lt;").replace(">", "&gt;")
 
-                text += (
-                    f"• <b>{first_name}</b> — "
-                    f"{username_text}\n"
-                )
+                text += f"• <b>{safe_first_name}</b> — {username_text}\n"
         else:
             text += "Пока нет данных\n"
 
         now = datetime.now().strftime(
             "%d.%m.%Y %H:%M"
         )
-
 
         text += (
             f"\n🕐 Обновлено: "
@@ -166,11 +164,27 @@ async def stats(
 
 
     except Exception as e:
-
+        # Логируем точную ошибку в консоль
         print(f"❌ STATS ERROR: {type(e).__name__}: {e}")
 
-        await message.answer(
+        import traceback
+        error_trace = traceback.format_exc()
 
-            "❌ Ошибка получения статистики."
+        # Безопасно экранируем все спецсимволы, чтобы Telegram не ругался на HTML
+        clean_trace = error_trace.replace("<", "&lt;").replace(">", "&gt;")
 
+        error_text = (
+            f"❌ <b>ОШИБКА ПОЛУЧЕНИЯ СТАТИСТИКИ</b>\n\n"
+            f"<b>Тип ошибки:</b> <code>{type(e).__name__}</code>\n"
+            f"<b>Описание:</b> <code>{e}</code>\n\n"
+            f"<b>След ошибки (Traceback):</b>\n"
+            f"<pre>{clean_trace[:3000]}</pre>"
         )
+
+        try:
+            await message.answer(error_text, parse_mode="HTML")
+        except Exception:
+            # Если даже так упадет — отправляем максимально тупой текст без всякого HTML
+            await message.answer(f"Критическая ошибка базы: {type(e).__name__} -> {e}")
+
+

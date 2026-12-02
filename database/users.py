@@ -46,6 +46,66 @@ class UserRepository:
                 group
             )
 
+    async def set_reminders(self, user_id: int, enabled: bool):
+        async with self.db.pool.acquire() as conn:
+            await conn.execute(
+                """
+                UPDATE users
+                SET reminders_enabled = $2,
+                    updated_at = NOW()
+                WHERE user_id = $1
+                """,
+                user_id,
+                enabled
+            )
+
+    async def get_reminders_enabled(self, user_id: int):
+        async with self.db.pool.acquire() as conn:
+            return await conn.fetchval(
+                """
+                SELECT reminders_enabled
+                FROM users
+                WHERE user_id = $1
+                """,
+                user_id
+            )
+
+    async def get_reminder_users(self):
+        async with self.db.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT user_id, selected_group
+                FROM users
+                WHERE reminders_enabled = TRUE
+                  AND selected_group IS NOT NULL
+                """
+            )
+
+            return [
+                {
+                    "user_id": row["user_id"],
+                    "group": row["selected_group"],
+                }
+                for row in rows
+            ]
+
+    async def get_users_by_group(self, group: str):
+        async with self.db.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT user_id
+                FROM users
+                WHERE selected_group = $1
+                """,
+                group,
+            )
+
+            return [
+                row["user_id"]
+                for row in rows
+            ]
+
+
     async def get_stats(self):
         async with self.db.pool.acquire() as conn:
 

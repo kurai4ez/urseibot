@@ -55,7 +55,7 @@ async def get_user_schedule(
 
     if message.chat.type == "private":
         group = await users.get_group(
-            message.from_user.id
+            message.chat.id
         )
     else:
         group = await chats.get_group(
@@ -304,6 +304,3 @@ async def bells_handler(
         photo="https://ibb.co/S40cj46y"
     )
 
-@router.message(Command('teacher'))
-async def teacher_handler(message: Message):
-    await message.answer('Временно недоступно')
